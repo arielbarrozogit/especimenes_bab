@@ -1,0 +1,38 @@
+|_. Field |_. Type |_. Null |_. Key |_. Default |_. Extra |
+| id | int(11) | NO | PRI |  | auto_increment |
+| idGBCollection | int(11) | NO |  |  |  |
+| id_taxon | int(11) | YES | MUL |  |  |
+| id_place | int(11) | YES | MUL |  |  |
+| herbarium_number | int(11) | YES |  |  |  |
+| herbarium_letter | varchar(255) | YES |  |  |  |
+| id_primary_collector | int(11) | YES | MUL |  |  |
+| id_secondary_collector | int(11) | YES |  |  |  |
+| secondary_collector | mediumtext | YES | MUL |  |  |
+| collector_number | varchar(200) | YES |  |  |  |
+| collector_letter | varchar(50) | YES |  |  |  |
+| original_date | mediumtext | YES |  |  |  |
+| complete_date | date | YES |  |  |  |
+| date_month_year | varchar(200) | YES |  |  |  |
+| date_year | varchar(4) | YES |  |  |  |
+| observations | mediumtext | YES |  |  |  |
+| type_of_material | varchar(20) | YES |  |  |  |
+| barcode_especimen | varchar(20) | YES |  |  |  |
+| illustration | varchar(1) | YES |  |  |  |
+| specimen_situation | varchar(20) | YES |  |  |  |
+| accessibillity | varchar(20) | YES |  |  |  |
+| catalogNumber | mediumtext | YES |  |  |  |
+| GlobalUniqueIdentifier | mediumtext | YES |  |  |  |
+| number_of_determinations | int(11) | YES |  |  |  |
+| borrado | int(11) | NO | MUL | 0 |  |
+| id_proyecto | int(11) | YES | MUL |  |  |
+| id_institucion | int(11) | YES | MUL |  |  |
+| prefixAccNo | varchar(8) | YES |  |  |  |
+| accNumber | int(11) | YES |  |  |  |
+| suffixAccNo | char(20) | YES |  |  |  |
+| Data_Entry | text | NO |  |  |  |
+| Create_Date | timestamp | NO |  | current_timestamp() |  |
+| Edited_by | text | YES |  |  |  |
+| Modificated_Date | timestamp | YES |  |  | on update current_timestamp() |
+| duplicate | text | YES |  |  |  |
+| specimen_prestado | int(11) | YES |  | 0 |  |
+| nro_digitalizacion | varchar(11) | YES |  |  |  |

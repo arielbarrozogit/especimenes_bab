@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Portal de Especímenes</title>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<style>
+    #map { height: 400px; margin-top: 20px; }
+    th { cursor: pointer; }
+    .table-responsive { overflow-x: auto; }
+  </style>
+</head>
+<body class="bg-light">
+<div class="container-fluid mt-4">
+<h3>Portal de Especímenes</h3>
+<form class="row g-3 mb-3" id="form-filtros"><div class="col-md-6"><input class="form-control" name="busqueda_global" placeholder="Búsqueda global" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="nro_digitalizacion" placeholder="Nro Digitalización" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="herbario_number" placeholder="Herbario Number" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="colector_Prim" placeholder="Colector" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="countryName" placeholder="País" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="nameRegionLevel1" placeholder="Provincia" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="nameOfTheTownClosest" placeholder="Lugar" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="date_year" placeholder="Año de colecta" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="data_entry" placeholder="Cargado por" type="text"/></div>
+<div class="col-md-3"><input class="form-control" name="create_date" placeholder="Fecha de creación" type="text"/></div>
+<div class="col-md-6"><input class="form-control" name="busqueda_global" placeholder="Buscar en todos los campos" type="text"/></div>
+<div class="col-md-3 d-grid"><button class="btn btn-primary" type="submit">Buscar</button></div>
+</form>
+<div class="table-responsive">
+<table class="table table-bordered table-striped table-responsive">
+<thead>
+<tr>
+<th onclick="ordenarPor('family')" style="cursor:pointer">Family</th>
+<th onclick="ordenarPor('genus')" style="cursor:pointer">Genus</th>
+<th onclick="ordenarPor('specie')" style="cursor:pointer">Specie</th>
+<th onclick="ordenarPor('colector')" style="cursor:pointer">Colector</th>
+<th onclick="ordenarPor('país')" style="cursor:pointer">País</th>
+<th onclick="ordenarPor('provincia')" style="cursor:pointer">Provincia</th>
+<th onclick="ordenarPor('lugar')" style="cursor:pointer">Lugar</th>
+<th onclick="ordenarPor('año')" style="cursor:pointer">Año</th>
+<th onclick="ordenarPor('nro_digitalización')" style="cursor:pointer">Nro Digitalización</th>
+<th onclick="ordenarPor('nro_herbario')" style="cursor:pointer">Nro Herbario</th>
+<th onclick="ordenarPor('cargado_por_data_entry')" style="cursor:pointer">Cargado por (Data Entry)</th>
+<th onclick="ordenarPor('fecha_de_creación')" style="cursor:pointer">Fecha de creación</th>
+</tr>
+</thead>
+<tbody id="tabla-body"></tbody>
+</table>
+</div>
+<div class="mb-3">
+<a class="btn btn-success me-2" href="alta_especimen.html">Agregar especímenes</a>
+<a class="btn btn-warning me-2" href="modificar_especimen.html">Modificar especímenes</a>
+<a class="btn btn-info" href="ver_especimen.html">Ver especímenes</a>
+</div>
+<div class="mb-3" id="total-registros"></div>
+<nav><ul class="pagination" id="paginador"></ul></nav>
+<div id="map"></div>
+</div>
+<script>
+let orden = '';
+let direccion = 'ASC';
+
+function ordenarPor(campo) {
+  if (orden === campo) {
+    direccion = direccion === 'ASC' ? 'DESC' : 'ASC';
+  } else {
+    orden = campo;
+    direccion = 'ASC';
+  }
+  cargarDatos(paginaActual);
+}
+</script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const form = document.getElementById("form-filtros");
+    const tablaBody = document.getElementById("tabla-body");
+    const paginador = document.getElementById("paginador");
+    const totalRegistrosDiv = document.getElementById("total-registros");
+    const map = L.map('map').setView([-34.6, -58.4], 4);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: 'Map data © OpenStreetMap contributors'
+    }).addTo(map);
+    let markersLayer = L.layerGroup().addTo(map);
+    let paginaActual = 1;
+
+        // Capa de cartas de suelos GeoINTA (siempre visible)
+    L.tileLayer.wms("https://geointa.inta.gob.ar/geoserver/ows?", {
+      layers: 'cartas_suelos:cartas_suelos',
+      format: 'image/png',
+      transparent: true,
+      attribution: "GeoINTA"
+    }).addTo(map);
+
+    let markersLayer = L.layerGroup().addTo(map);
+    let paginaActual = 1;
+
+    function cargarDatos(pagina) {
+      const params = new URLSearchParams(new FormData(form));
+      params.append("pagina", pagina);
+      fetch("get_specimens.php?" + params.toString())
+        .then(res => res.json())
+        .then(data => {
+          tablaBody.innerHTML = "";
+          if (data.datos && Array.isArray(data.datos)) {
+            data.datos.forEach(fila => {
+              const tr = document.createElement("tr");
+              tr.innerHTML =
+                "<td>" + (fila.family || '') + "</td>" +
+                "<td>" + (fila.genus || '') + "</td>" +
+                "<td>" + (fila.specie || '') + "</td>" +
+                "<td>" + (fila.colector_Prim || '') + "</td>" +
+                "<td>" + (fila.countryName || '') + "</td>" +
+                "<td>" + (fila.nameRegionLevel1 || '') + "</td>" +
+                "<td>" + (fila.nameOfTheTownClosest || '') + "</td>" +
+                "<td>" + (fila.date_year || '') + "</td>" +
+                "<td>" + (fila.nro_digitalizacion || '') + "</td>" +
+                "<td>" + (fila.herbario_number || '') + "</td>" +
+                "<td>" + (fila.data_entry || 'Sin dato') + "</td>" +
+                "<td>" + (fila.create_date || 'Sin fecha') + "</td>";
+              tablaBody.appendChild(tr);
+            });
+          }
+
+          totalRegistrosDiv.textContent = "Total de registros: " + data.total_registros;
+
+          paginador.innerHTML = "";
+          const crearBoton = (texto, paginaDestino, disabled = false) => {
+            const li = document.createElement("li");
+            li.className = "page-item" + (disabled ? " disabled" : "");
+            const btn = document.createElement("button");
+            btn.className = "page-link";
+            btn.textContent = texto;
+            btn.onclick = () => {
+              paginaActual = paginaDestino;
+              cargarDatos(paginaDestino);
+            };
+            li.appendChild(btn);
+            paginador.appendChild(li);
+          };
+
+          crearBoton("« Primero", 1, pagina === 1);
+          crearBoton("‹ Anterior", pagina - 1, pagina === 1);
+          for (let i = Math.max(1, pagina - 2); i <= Math.min(data.total_paginas, pagina + 2); i++) {
+            const li = document.createElement("li");
+            li.className = "page-item" + (i === pagina ? " active" : "");
+            const btn = document.createElement("button");
+            btn.className = "page-link";
+            btn.textContent = i;
+            btn.onclick = () => {
+              paginaActual = i;
+              cargarDatos(i);
+            };
+            li.appendChild(btn);
+            paginador.appendChild(li);
+          }
+          crearBoton("Siguiente ›", pagina + 1, pagina === data.total_paginas);
+          crearBoton("Último »", data.total_paginas, pagina === data.total_paginas);
+
+          markersLayer.clearLayers();
+          const bounds = [];
+          data.datos.forEach(fila => {
+            if (fila.latDecimal && fila.longDecimal) {
+              const lat = parseFloat(fila.latDecimal);
+              const lng = parseFloat(fila.longDecimal);
+              const marker = L.marker([lat, lng]);
+              marker.bindPopup("<strong>" + fila.family + " " + fila.genus + " " + fila.specie + "</strong><br>" +
+                               fila.colector_Prim + "<br>" +
+                               fila.countryName + ", " + fila.nameRegionLevel1 + ", " + fila.nameOfTheTownClosest);
+              markersLayer.addLayer(marker);
+              bounds.push([lat, lng]);
+            }
+          });
+          if (bounds.length > 0) {
+            map.fitBounds(bounds, { padding: [50, 50] });
+          }
+        });
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      cargarDatos(1);
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      form.dispatchEvent(new Event("submit"));
+    });
+  </script>
+<script>
+function getSearchParam() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('search') || '';
+}
+
+function applySearchFilter(term) {
+    const input = document.getElementById('globalSearch');
+    input.value = term;
+    const rows = document.querySelectorAll('table tr');
+    let count = 0;
+    rows.forEach((row, index) => {
+        if (index === 0) return;
+        let text = row.textContent.toLowerCase();
+        if (text.includes(term.toLowerCase())) {
+            row.style.display = '';
+            count++;
+            row.querySelectorAll('td').forEach(td => {
+                td.innerHTML = td.textContent.replace(new RegExp(term, 'gi'), match => `<span style="background-color: yellow">${match}</span>`);
+            });
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    document.getElementById('recordCount').textContent = count;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const term = getSearchParam();
+    if (term) {
+        applySearchFilter(term);
+    }
+
+    document.getElementById('searchButton').addEventListener('click', function() {
+        const term = document.getElementById('globalSearch').value;
+        const newUrl = window.location.pathname + '?search=' + encodeURIComponent(term);
+        window.history.replaceState(null, '', newUrl);
+        applySearchFilter(term);
+    });
+
+    document.getElementById('globalSearch').addEventListener('keyup', function() {
+        const term = this.value;
+        const newUrl = window.location.pathname + '?search=' + encodeURIComponent(term);
+        window.history.replaceState(null, '', newUrl);
+        applySearchFilter(term);
+    });
+});
+</script></body>
+</html>

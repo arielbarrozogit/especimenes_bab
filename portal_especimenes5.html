@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Portal de Especímenes</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #map { height: 400px; margin-top: 20px; }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="container mt-4">
+    <h3>Portal de Especímenes</h3>
+    <form id="form-filtros" class="row g-3 mb-3">
+      <div class="col-md-3"><input type="text" name="nro_digitalizacion" class="form-control" placeholder="Nro Digitalización"></div>
+      <div class="col-md-3"><input type="text" name="herbario_number" class="form-control" placeholder="Herbario Number"></div>
+      <div class="col-md-3"><input type="text" name="colector_Prim" class="form-control" placeholder="Colector"></div>
+      <div class="col-md-3"><input type="text" name="countryName" class="form-control" placeholder="País"></div>
+      <div class="col-md-3"><input type="text" name="nameRegionLevel1" class="form-control" placeholder="Provincia"></div>
+      <div class="col-md-3"><input type="text" name="nameOfTheTownClosest" class="form-control" placeholder="Lugar"></div>
+      <div class="col-md-3"><input type="text" name="date_year" class="form-control" placeholder="Año de colecta"></div>
+      <div class="col-md-3 d-grid"><button type="submit" class="btn btn-primary">Buscar</button></div>
+      <div class="col-md-3 d-grid"><button type="button" id="btn-ver-todos" class="btn btn-secondary">Ver todos</button></div>
+    </form>
+
+    <table class="table table-bordered table-striped">
+      <thead>
+        <tr>
+          <th>Family</th>
+          <th>Genus</th>
+          <th>Specie</th>
+          <th>Colector</th>
+          <th>País</th>
+          <th>Provincia</th>
+          <th>Lugar</th>
+          <th>Año</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body"></tbody>
+    </table>
+    <div id="total-registros" class="mb-3"></div>
+    <nav><ul id="paginador" class="pagination"></ul></nav>
+    <div id="map"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const form = document.getElementById("form-filtros");
+    const tablaBody = document.getElementById("tabla-body");
+    const paginador = document.getElementById("paginador");
+    const totalRegistrosDiv = document.getElementById("total-registros");
+    const map = L.map('map').setView([-34.6, -58.4], 4);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: 'Map data © OpenStreetMap contributors'
+    }).addTo(map);
+    let markersLayer = L.layerGroup().addTo(map);
+    let paginaActual = 1;
+
+    function cargarDatos(pagina) {
+      const params = new URLSearchParams(new FormData(form));
+      params.append("pagina", pagina);
+      fetch("get_specimens_actualizado.php?" + params.toString())
+        .then(res => res.json())
+        .then(data => {
+          tablaBody.innerHTML = "";
+          data.datos.forEach(fila => {
+            const tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>" + fila.family + "</td>" +
+              "<td>" + fila.genus + "</td>" +
+              "<td>" + fila.specie + "</td>" +
+              "<td>" + fila.colector_Prim + "</td>" +
+              "<td>" + fila.countryName + "</td>" +
+              "<td>" + fila.nameRegionLevel1 + "</td>" +
+              "<td>" + fila.nameOfTheTownClosest + "</td>" +
+              "<td>" + fila.date_year + "</td>";
+            tablaBody.appendChild(tr);
+          });
+
+          totalRegistrosDiv.textContent = `Total de registros: ${data.total_registros}`;
+
+          paginador.innerHTML = "";
+          const crearBoton = (texto, paginaDestino, disabled = false) => {
+            const li = document.createElement("li");
+            li.className = "page-item" + (disabled ? " disabled" : "");
+            const btn = document.createElement("button");
+            btn.className = "page-link";
+            btn.textContent = texto;
+            btn.onclick = () => {
+              paginaActual = paginaDestino;
+              cargarDatos(paginaDestino);
+            };
+            li.appendChild(btn);
+            paginador.appendChild(li);
+          };
+
+          crearBoton("« Primero", 1, pagina === 1);
+          crearBoton("‹ Anterior", pagina - 1, pagina === 1);
+          for (let i = Math.max(1, pagina - 2); i <= Math.min(data.total_paginas, pagina + 2); i++) {
+            const li = document.createElement("li");
+            li.className = "page-item" + (i === pagina ? " active" : "");
+            const btn = document.createElement("button");
+            btn.className = "page-link";
+            btn.textContent = i;
+            btn.onclick = () => {
+              paginaActual = i;
+              cargarDatos(i);
+            };
+            li.appendChild(btn);
+            paginador.appendChild(li);
+          }
+          crearBoton("Siguiente ›", pagina + 1, pagina === data.total_paginas);
+          crearBoton("Último »", data.total_paginas, pagina === data.total_paginas);
+
+          markersLayer.clearLayers();
+          const bounds = [];
+          data.datos.forEach(fila => {
+            if (fila.latDecimal && fila.longDecimal) {
+              const lat = parseFloat(fila.latDecimal);
+              const lng = parseFloat(fila.longDecimal);
+              const marker = L.marker([lat, lng]);
+              marker.bindPopup("<strong>" + fila.family + " " + fila.genus + " " + fila.specie + "</strong><br>" +
+                               fila.colector_Prim + "<br>" +
+                               fila.countryName + ", " + fila.nameRegionLevel1 + ", " + fila.nameOfTheTownClosest);
+              markersLayer.addLayer(marker);
+              bounds.push([lat, lng]);
+            }
+          });
+          if (bounds.length > 0) {
+            map.fitBounds(bounds, { padding: [50, 50] });
+          }
+        });
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      cargarDatos(1);
+    });
+
+    document.getElementById("btn-ver-todos").addEventListener("click", () => {
+      Array.from(form.elements).forEach(el => {
+        if (el.tagName === "INPUT") el.value = "";
+      });
+      cargarDatos(1);
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      form.dispatchEvent(new Event("submit"));
+    });
+  </script>
+</body>
+</html>

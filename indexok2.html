@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Especímenes</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container mt-5">
+    <h3 class="mb-4">Listado de especímenes</h3>
+    <table id="tabla-especimenes" class="table table-striped">
+      <thead>
+        <tr>
+          <th>Family</th>
+          <th>Genus</th>
+          <th>Specie</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" id="total-registros" class="text-end text-muted"></td>
+        </tr>
+      </tfoot>
+    </table>
+    <nav>
+      <ul class="pagination justify-content-center">
+        <li class="page-item"><button id="btn-anterior" class="page-link">Anterior</button></li>
+        <li class="page-item"><button id="btn-siguiente" class="page-link">Siguiente</button></li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    let paginaActual = 1;
+    let totalPaginas = 1;
+    let totalRegistros = 0;
+
+    function cargarDatos(pagina) {
+      fetch(`get_specimens.php?pagina=${pagina}`)
+        .then(res => res.json())
+        .then(data => {
+          const tbody = document.querySelector("#tabla-especimenes tbody");
+          tbody.innerHTML = "";
+          data.datos.forEach(fila => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${fila.family}</td><td>${fila.genus}</td><td>${fila.specie}</td>`;
+            tbody.appendChild(tr);
+          });
+          totalPaginas = data.total_paginas;
+          totalRegistros = data.total_registros;
+          document.getElementById("total-registros").textContent = `Total de registros: ${totalRegistros}`;
+          actualizarBotones();
+        });
+    }
+
+    function actualizarBotones() {
+      document.getElementById("btn-anterior").disabled = paginaActual <= 1;
+      document.getElementById("btn-siguiente").disabled = paginaActual >= totalPaginas;
+    }
+
+    document.getElementById("btn-anterior").addEventListener("click", () => {
+      if (paginaActual > 1) {
+        paginaActual--;
+        cargarDatos(paginaActual);
+      }
+    });
+
+    document.getElementById("btn-siguiente").addEventListener("click", () => {
+      if (paginaActual < totalPaginas) {
+        paginaActual++;
+        cargarDatos(paginaActual);
+      }
+    });
+
+    cargarDatos(paginaActual);
+  </script>
+</body>
+</html>

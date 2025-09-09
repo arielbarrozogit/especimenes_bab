@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Alta de Especímenes</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <style>
+    .autocomplete-suggestions {
+      border: 1px solid #ccc;
+      background: #fff;
+      position: absolute;
+      z-index: 1000;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .autocomplete-suggestion {
+      padding: 5px;
+      cursor: pointer;
+    }
+    .autocomplete-suggestion:hover {
+      background: #eee;
+    }
+  </style>
+</head>
+<body class="container mt-4">
+  <h2>Alta de Especímenes</h2>
+  <form action="insertar_especimen.php" method="POST">
+    <div class="mb-3 position-relative">
+      <label for="pais" class="form-label">País</label>
+      <input type="text" class="form-control" id="pais" name="pais" autocomplete="off">
+      <div id="sug-pais" class="autocomplete-suggestions"></div>
+    </div>
+    <div class="mb-3 position-relative">
+      <label for="provincia" class="form-label">Provincia</label>
+      <input type="text" class="form-control" id="provincia" name="provincia" autocomplete="off">
+      <div id="sug-provincia" class="autocomplete-suggestions"></div>
+    </div>
+    <div class="mb-3 position-relative">
+      <label for="localidad" class="form-label">Localidad</label>
+      <input type="text" class="form-control" id="localidad" name="localidad" autocomplete="off">
+      <div id="sug-localidad" class="autocomplete-suggestions"></div>
+    </div>
+    <div class="mb-3 position-relative">
+      <label for="lugar" class="form-label">Lugar</label>
+      <input type="text" class="form-control" id="lugar" name="lugar" autocomplete="off">
+      <div id="sug-lugar" class="autocomplete-suggestions"></div>
+    </div>
+    <div class="mb-3">
+      <label for="latitud" class="form-label">Latitud (Decimal)</label>
+      <input type="text" class="form-control" id="latitud" name="latitud" readonly>
+    </div>
+    <div class="mb-3">
+      <label for="longitud" class="form-label">Longitud (Decimal)</label>
+      <input type="text" class="form-control" id="longitud" name="longitud" readonly>
+    </div>
+    <button type="submit" class="btn btn-primary">Agregar Especimen</button>
+  </form>
+
+  <script>
+    function setupAutocomplete(inputId, suggestionId, campo) {
+      const input = document.getElementById(inputId);
+      const suggestionBox = document.getElementById(suggestionId);
+
+      input.addEventListener('input', function() {
+        const query = input.value;
+        if (query.length < 2) {
+          suggestionBox.innerHTML = '';
+          return;
+        }
+        fetch(`buscar_lugar.php?campo=${campo}&q=${encodeURIComponent(query)}`)
+          .then(response => response.json())
+          .then(data => {
+            suggestionBox.innerHTML = '';
+            data.forEach(item => {
+              const div = document.createElement('div');
+              div.classList.add('autocomplete-suggestion');
+              div.textContent = item;
+              div.addEventListener('click', function() {
+                input.value = item;
+                suggestionBox.innerHTML = '';
+                if (campo === 'lugar') {
+                  fetchLatLong();
+                }
+              });
+              suggestionBox.appendChild(div);
+            });
+          });
+      });
+    }
+
+    function fetchLatLong() {
+      const pais = document.getElementById('pais').value;
+      const provincia = document.getElementById('provincia').value;
+      const localidad = document.getElementById('localidad').value;
+      const lugar = document.getElementById('lugar').value;
+
+      fetch(`buscar_lugar.php?campo=coordenadas&pais=${encodeURIComponent(pais)}&provincia=${encodeURIComponent(provincia)}&localidad=${encodeURIComponent(localidad)}&lugar=${encodeURIComponent(lugar)}`)
+        .then(response => response.json())
+        .then(data => {
+          if (data.latitud && data.longitud) {
+            document.getElementById('latitud').value = data.latitud;
+            document.getElementById('longitud').value = data.longitud;
+          }
+        });
+    }
+
+    setupAutocomplete('pais', 'sug-pais', 'pais');
+    setupAutocomplete('provincia', 'sug-provincia', 'provincia');
+    setupAutocomplete('localidad', 'sug-localidad', 'localidad');
+    setupAutocomplete('lugar', 'sug-lugar', 'lugar');
+  </script>
+</body>
+</html>

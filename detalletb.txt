@@ -1,0 +1,26 @@
+|_. Field |_. Type |_. Null |_. Key |_. Default |_. Extra |
+| id | bigint(21) | NO |  | 0 |  |
+| herbarium_number | varchar(11) | YES |  |  |  |
+| family | varchar(64) | YES |  |  |  |
+| genus | varchar(64) | YES |  |  |  |
+| specie | varchar(64) | YES |  |  |  |
+| ScientificName | varchar(150) | YES |  |  |  |
+| colector_Prim | mediumtext | YES |  |  |  |
+| Colector_Sec | mediumtext | YES |  |  |  |
+| collector_number | varchar(200) | YES |  |  |  |
+| secondary_collector | mediumtext | YES |  |  |  |
+| date_year | varchar(4) | YES |  |  |  |
+| complete_date | date | YES |  |  |  |
+| countryName | varchar(64) | NO |  |  |  |
+| nameRegionLevel1 | varchar(64) | NO |  |  |  |
+| nameRegionLevel2 | varchar(64) | NO |  |  |  |
+| nameOfTheTownClosest | varchar(1024) | YES |  |  |  |
+| latDecimal | varchar(19) | YES |  |  |  |
+| longDecimal | varchar(19) | YES |  |  |  |
+| Create_Date | timestamp | NO |  | current_timestamp() |  |
+| Data_Entry | text | NO |  |  |  |
+| nro_digitalizacion | varchar(11) | YES |  |  |  |
+| fecha_actualizacion | datetime | NO |  |  |  |
+
+
+http://localhost/especimenes_bab/portal_especimenes.html funcionando ok 
